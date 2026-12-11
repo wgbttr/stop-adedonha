@@ -427,8 +427,13 @@
   setInterval(tick, 250);
 
   // ---------- correção ----------
+  // Na correção as respostas são anônimas e embaralhadas (ordem fixa por rodada/categoria),
+  // pra ninguém votar pela pessoa. No resumo da rodada os nomes aparecem.
+  const seedOf = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0; return h; };
   function catHTML(cat, entries, interactive) {
-    const rows = Object.entries(entries || {}).map(([id, e]) => {
+    let list = Object.entries(entries || {});
+    if (interactive) list = list.sort((a, b) => seedOf(`${S.round}|${cat}|${a[0]}`) - seedOf(`${S.round}|${cat}|${b[0]}`));
+    const rows = list.map(([id, e]) => {
       const own = id === pid;
       const voted = e.votes.includes(pid);
       const status = e.auto ? 'auto' : e.rejected ? 'rej' : 'ok';
@@ -437,8 +442,8 @@
       const clickable = interactive && !own && !e.auto;
       return `<li class="ans ${status} ${own ? 'mine' : ''} ${voted ? 'voted' : ''} ${clickable ? 'vote' : ''}"
           data-pid="${esc(id)}" data-cat="${esc(cat)}" ${clickable ? `role="button" tabindex="0" title="${voted ? 'Tirar voto' : 'Votar que não vale'}"` : ''}>
-        ${avatar(id, e.name)}
-        <span class="who">${esc(e.name)}</span>
+        ${interactive ? (own ? avatar(pid, myName) : '<span class="av anon">?</span>') : avatar(id, e.name)}
+        <span class="who">${interactive ? (own ? 'Você' : '') : esc(e.name)}</span>
         <span class="txt">${e.text ? esc(e.text) : '—'}</span>
         <span class="votes">${e.votes.length ? `👎 ${e.votes.length}` : ''}</span>
         <span class="pts"><b>${e.points ? '+' + e.points : '0'}</b><small>${why}</small></span>
@@ -459,7 +464,7 @@
           <div class="letter sm">${S.letter}</div>
           <div><h2>Correção</h2>
             <p class="muted small">${canVote
-              ? 'Toque na resposta de alguém pra votar que ela <b>não vale</b>. Com a maioria dos votos, ela é anulada. Toque de novo pra tirar o voto.'
+              ? 'As respostas estão anônimas e embaralhadas. Toque numa resposta pra votar que ela <b>não vale</b>; com a maioria dos votos, ela é anulada. Toque de novo pra tirar o voto.'
               : 'Acompanhe a correção. Na próxima rodada você joga!'}</p></div>
         </div>
         ${S.settings.categories.map((c) => catHTML(c, S.review[c], canVote)).join('')}
