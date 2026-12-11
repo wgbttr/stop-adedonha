@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: stop-adedonha
+    name: sextoup
     runtime: node
     plan: free
     buildCommand: npm install
