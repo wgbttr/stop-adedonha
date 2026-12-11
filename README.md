@@ -1,4 +1,4 @@
-# STOP! — Adedonha online
+# Sextoup! — Adedonha online
 
 Stop/Adedonha multiplayer em tempo real (Node + Socket.IO). Cria uma sala, manda o link pros amigos e bora.
 
@@ -27,3 +27,7 @@ npm start
 - Correção: cada um vota contra respostas que não valem. Com mais da metade dos votos dos outros jogadores, a resposta é anulada.
 - Única = **10**, repetida = **5**, em branco / letra errada / anulada = **0**.
 - O anfitrião (👑) escolhe categorias (dá pra inventar), número de rodadas e tempo.
+
+## Modo trabalho
+
+O switch **Modo trabalho** no canto superior direito disfarça o jogo de planilha do Excel (título da aba, ícone, cores, faixa de menus e barra de fórmulas) e desliga o som. A escolha fica salva no navegador.

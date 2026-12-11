@@ -35,7 +35,7 @@ const rooms = new Map();
 
 function norm(s) {
   return String(s || '')
-    .normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9 ]/g, ' ')
     .replace(/\s+/g, ' ').trim();
 }
@@ -410,4 +410,4 @@ setInterval(() => {
   }
 }, 5 * 60 * 1000);
 
-server.listen(PORT, () => console.log(`STOP! rodando na porta ${PORT}`));
+server.listen(PORT, () => console.log(`Sextoup! rodando na porta ${PORT}`));

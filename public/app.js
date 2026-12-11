@@ -5,7 +5,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+  const norm = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
   const app = $('#app');
@@ -17,6 +17,16 @@
   })();
   let myName = localStorage.getItem('stop.name') || '';
   let muted = localStorage.getItem('stop.muted') === '1';
+  let work = localStorage.getItem('sextoup.work') === '1';
+  const W = (fun, job) => (work ? job : fun);
+  const svgIcon = (svg) => 'data:image/svg+xml,' + encodeURIComponent(svg);
+  const ICON_FUN = svgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍻</text></svg>");
+  const ICON_WORK = svgIcon("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='4' fill='#217346'/><path d='M9 8l5 8-5 8h4l3-5 3 5h4l-5-8 5-8h-4l-3 5-3-5z' fill='#fff'/></svg>");
+  function applyMode() {
+    document.documentElement.classList.toggle('work', work);
+    document.title = W('Sextoup! Adedonha online', 'Relatório_Trimestral_FINAL_v3.xlsx - Excel');
+    $('#fav').href = W(ICON_FUN, ICON_WORK);
+  }
   let S = null;
   let view = null;
   let offset = 0;
@@ -39,7 +49,7 @@
 
   let actx;
   function beep(freq = 660, dur = 0.1) {
-    if (muted) return;
+    if (muted || work) return; // no modo trabalho, silêncio total
     try {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       const o = actx.createOscillator();
@@ -105,17 +115,47 @@
     ({ lobby: renderLobby, playing: renderPlaying, review: renderReview, results: renderResults, ended: renderEnded })[st](full);
   }
 
+  function formula() {
+    if (!S) return '=SE(DIA.DA.SEMANA(HOJE())=6;"SEXTOU";"TRABALHAR")';
+    const n = S.settings.categories.length;
+    return ({
+      lobby: `=CONT.SE(Equipe!A:A;"presente")  →  ${S.players.filter((p) => p.connected).length}`,
+      playing: `=PROCV("${S.letter}";Categorias!A1:B${n};2;FALSO)`,
+      collecting: `=PROCV("${S.letter}";Categorias!A1:B${n};2;FALSO)`,
+      review: '=AUDITORIA(Respostas!A:Z;"conformidade")',
+      results: `=SOMA(Pontos!B2:B${S.players.length + 1})`,
+      ended: '=ORDEM(Total;Equipe;0)',
+    })[S.state];
+  }
+
   function renderTopbar() {
+    applyMode();
     const top = $('#top');
-    const brand = '<div class="brand">STOP<span>!</span></div>';
-    const sound = `<button class="btn tiny ghost" id="mute" title="Som">${muted ? '🔇' : '🔊'}</button>`;
-    if (!S) { top.innerHTML = brand + `<div class="topright">${sound}</div>`; }
-    else {
-      top.innerHTML = `${brand}<div class="topright">
-        <span class="pill">Sala <b>${S.code}</b></span>
-        ${isHost() && S.state !== 'lobby' ? '<button class="btn tiny ghost" id="endgame">Encerrar partida</button>' : ''}
+    const sound = work ? '' : `<button class="btn tiny ghost" id="mute" title="Som">${muted ? '🔇' : '🔊'}</button>`;
+    const sw = `<label class="switch" title="Disfarça o jogo de planilha (e desliga o som)">
+        <input type="checkbox" id="worksw" ${work ? 'checked' : ''}>
+        <span class="track"><span class="knob"></span></span><span class="swlbl">Modo trabalho</span></label>`;
+    const right = !S ? sound : `
+        <span class="pill">${W('Sala', 'Doc')} <b>${S.code}</b></span>
+        ${isHost() && S.state !== 'lobby' ? `<button class="btn tiny ghost" id="endgame">${W('Encerrar partida', 'Fechar')}</button>` : ''}
         ${sound}
-        <button class="btn tiny ghost" id="leave">Sair</button></div>`;
+        <button class="btn tiny ghost" id="leave">Sair</button>`;
+    const tabs = ['Arquivo', 'Página Inicial', 'Inserir', 'Layout da Página', 'Fórmulas', 'Dados', 'Revisão', 'Exibir', 'Ajuda'];
+    top.innerHTML = `
+      <div class="titlebar">
+        <div class="brand fun-only">SEXTOU<span>P!</span></div>
+        <div class="xl-title work-only"><span class="xl-icon">X</span><b>Relatório_Trimestral_FINAL_v3.xlsx</b><span class="xl-saved">· Salvo</span></div>
+        <div class="topright">${right}${sw}</div>
+      </div>
+      <div class="xl-ribbon work-only">${tabs.map((t, i) => `<span class="${i === 1 ? 'on' : ''}">${t}</span>`).join('')}</div>
+      <div class="xl-formula work-only"><span class="xl-name">${S ? 'B' + (S.round + 2) : 'A1'}</span><span class="fx">fx</span><span class="xl-f">${esc(formula())}</span></div>`;
+    $('#worksw').onchange = (e) => {
+      work = e.target.checked;
+      localStorage.setItem('sextoup.work', work ? '1' : '0');
+      view = null; // redesenha tudo no novo estilo
+      render();
+    };
+    if (S) {
       $('#leave').onclick = () => {
         if (!confirm('Sair da sala?')) return;
         socket.emit('leave');
@@ -124,7 +164,8 @@
       const eg = $('#endgame');
       if (eg) eg.onclick = () => { if (confirm('Encerrar a partida e voltar pro lobby? Os pontos serão zerados.')) socket.emit('lobby'); };
     }
-    $('#mute').onclick = () => {
+    const mb = $('#mute');
+    if (mb) mb.onclick = () => {
       muted = !muted;
       localStorage.setItem('stop.muted', muted ? '1' : '0');
       renderTopbar();
@@ -135,8 +176,8 @@
   function renderHome() {
     app.innerHTML = `
       <div class="card narrow home">
-        <div class="logo">STOP<span>!</span></div>
-        <p class="tag">Adedonha online pra jogar com a galera</p>
+        <div class="logo">${W('SEXTOU<span>P!</span>', 'Relatório de Produtividade — Q4')}</div>
+        <p class="tag">${W('Sextou! Adedonha online pra jogar com a galera 🍻', 'Preencha o formulário consolidado da sua área.')}</p>
         <label class="lbl">Seu apelido
           <input id="name" maxlength="16" placeholder="Ex.: Zé da Esquina" autocomplete="nickname">
         </label>
@@ -333,7 +374,7 @@
                   <input data-cat="${esc(c)}" maxlength="40" disabled spellcheck="false" autocapitalize="words" value="${esc(mine.data[c] || '')}">
                 </label>`).join('')}
             </form>
-            <button id="stop" class="btn stopbtn" disabled>STOP!</button>
+            <button id="stop" class="btn stopbtn" disabled>${W('STOP!', 'Enviar relatório')}</button>
             <p class="muted small center">Preencha tudo com a letra <b>${S.letter}</b> pra liberar o STOP.</p>`
           : '<div class="spect">Você chegou no meio da rodada. Na próxima você joga! 🍿</div>'}
           <div id="banner" class="banner" hidden></div>
@@ -371,8 +412,8 @@
       if (banner.hidden) {
         banner.hidden = false;
         banner.innerHTML = S.stoppedBy
-          ? `<b>STOP!</b> ${esc(S.stoppedBy)} parou a rodada ✋`
-          : '<b>Tempo esgotado!</b> ⏰';
+          ? W(`<b>STOP!</b> ${esc(S.stoppedBy)} parou a rodada ✋`, `<b>${esc(S.stoppedBy)}</b> enviou o relatório. Consolidando…`)
+          : W('<b>Tempo esgotado!</b> ⏰', '<b>Prazo encerrado.</b> Consolidando…');
         beep(300, 0.35);
       }
       if (!sentFinal && playing) {
@@ -397,7 +438,7 @@
         cd.hidden = false;
         if (lastCd !== n) {
           lastCd = n;
-          cd.innerHTML = `<div><small>Rodada ${S.round}</small><b>${n}</b></div>`;
+          cd.innerHTML = `<div><small>${W(`Rodada ${S.round}`, 'Atualizando vínculos externos…')}</small><b>${n}</b></div>`;
           beep(440, 0.08);
         }
       }
@@ -462,7 +503,7 @@
       <section class="card">
         <div class="sectionhead">
           <div class="letter sm">${S.letter}</div>
-          <div><h2>Correção</h2>
+          <div><h2>${W('Correção', 'Revisão de dados')}</h2>
             <p class="muted small">${canVote
               ? 'As respostas estão anônimas e embaralhadas. Toque numa resposta pra votar que ela <b>não vale</b>; com a maioria dos votos, ela é anulada. Toque de novo pra tirar o voto.'
               : 'Acompanhe a correção. Na próxima rodada você joga!'}</p></div>
@@ -504,7 +545,7 @@
     const last = S.round >= S.settings.rounds;
     const open = $('.recap') && $('.recap').open;
     app.innerHTML = `<div class="layout one"><section class="card">
-      <h2>Fim da rodada ${S.round} <span class="muted">de ${S.settings.rounds}</span></h2>
+      <h2>${W('Fim da rodada', 'Fechamento do período')} ${S.round} <span class="muted">de ${S.settings.rounds}</span></h2>
       ${scoreTable(true)}
       <details class="recap" ${!full && open ? 'open' : ''}><summary>Ver as respostas da rodada (letra ${S.letter})</summary>
         ${S.settings.categories.map((c) => catHTML(c, S.review && S.review[c], false)).join('')}
@@ -525,8 +566,8 @@
         ${avatar(p.id, p.name)}<div class="pname">${esc(p.name)}</div><div class="ppts">${p.score} pts</div>
         <div class="block">${place}</div></div>` : '<div class="step empty"></div>');
     app.innerHTML = `<div class="layout one"><section class="card center">
-      <h2>🏆 Fim de jogo!</h2>
-      ${a ? `<p class="winner">${esc(a.name)} venceu${list[1] && list[1].score === a.score ? ' (empatado!)' : ''}!</p>` : ''}
+      <h2>${W('🏆 Fim de jogo!', 'Consolidado final')}</h2>
+      ${a ? `<p class="winner">${esc(a.name)} ${W('venceu', 'bateu a meta')}${list[1] && list[1].score === a.score ? ' (empatado!)' : ''}!</p>` : ''}
       <div class="podium">${step(b, '2º', 'second')}${step(a, '1º', 'first')}${step(c, '3º', 'third')}</div>
       ${scoreTable(false)}
       ${isHost() ? '<button id="again" class="btn primary big">Jogar de novo ↺</button>' : '<p class="muted waiting">Esperando o anfitrião…</p>'}

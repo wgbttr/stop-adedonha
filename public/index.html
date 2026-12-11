@@ -3,16 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>STOP! Adedonha online</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✋</text></svg>">
+  <title>Sextoup! Adedonha online</title>
+  <link rel="icon" id="fav" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍻</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <script>if (localStorage.getItem('sextoup.work') === '1') document.documentElement.classList.add('work');</script>
 </head>
 <body>
   <header id="top"></header>
   <main id="app"></main>
+  <footer class="xl-sheets work-only">
+    <span class="on">Consolidado</span><span>Base_Q4</span><span>Metas</span><span>Pivot (2)</span><span class="add">+</span>
+  </footer>
   <div id="net" class="net" hidden>Conexão caiu… reconectando ⏳</div>
   <script src="/socket.io/socket.io.js"></script>
   <script src="app.js"></script>

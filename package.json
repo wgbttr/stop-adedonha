@@ -1,7 +1,7 @@
 {
-  "name": "stop-adedonha",
+  "name": "sextoup",
   "version": "1.0.0",
-  "description": "Stop / Adedonha online multiplayer para jogar com os amigos",
+  "description": "Sextoup! Adedonha online multiplayer para jogar com os amigos",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"
